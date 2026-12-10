@@ -4,35 +4,29 @@ declare(strict_types=1);
 
 namespace PersonalHub\Sdk\Purge;
 
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
-use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
-/** Runs every Purger of the service: on the daily schedule, and from `purge:deleted`. */
-#[AsMessageHandler]
+/** Runs every Purger of the service with the retention cutoff: daily, and by hand. */
 final class PurgeRunner
 {
     /** @param iterable<Purger> $purgers */
     public function __construct(
-        #[AutowireIterator('platform.purger')] private readonly iterable $purgers,
+        private readonly iterable $purgers,
+        private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
     ) {
     }
 
-    public function __invoke(PurgeDeleted $message): void
+    /** @return array<string, int> purged count per purger name */
+    public function run(): array
     {
-        $this->run();
-    }
-
-    /** @return array<string, int> purged count per purger */
-    public function run(?\DateTimeImmutable $now = null): array
-    {
-        $cutoff = Retention::cutoff($now);
+        $cutoff = Retention::cutoff($this->clock->now());
         $counts = [];
         foreach ($this->purgers as $purger) {
             $counts[$purger->name()] = $purger->purge($cutoff);
         }
-        $this->logger->info('Purged items deleted before ' . $cutoff->format('c'), ['purged' => $counts]);
+        $this->logger->info('Purged items deleted before ' . $cutoff->format(\DateTimeInterface::ATOM), ['purged' => $counts]);
 
         return $counts;
     }

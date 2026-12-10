@@ -9,7 +9,8 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'purge:deleted', description: 'Purge what was soft-deleted more than 30 days ago (also runs daily in the worker)')]
+/** `purge:deleted`: purges now what was soft-deleted more than the retention period ago. */
+#[AsCommand(name: 'purge:deleted', description: 'Purge what was soft-deleted more than 30 days ago (also runs daily)')]
 final class PurgeCommand extends Command
 {
     public function __construct(private readonly PurgeRunner $runner)

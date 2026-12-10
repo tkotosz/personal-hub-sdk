@@ -2,15 +2,16 @@
 
 declare(strict_types=1);
 
-namespace PersonalHub\Sdk\Purge;
+namespace PersonalHub\Sdk\Symfony;
 
-use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Schedule;
 use Symfony\Component\Scheduler\ScheduleProviderInterface;
 
-/** Daily purge at 03:00 UTC; the worker consumes the `scheduler_default` transport. */
-#[AsSchedule('default')]
+/**
+ * Symfony Scheduler: purge daily at 03:00 UTC. Register it as a schedule provider (the
+ * `scheduler.schedule_provider` tag); the worker consumes the schedule's transport.
+ */
 final class PurgeSchedule implements ScheduleProviderInterface
 {
     public function getSchedule(): Schedule

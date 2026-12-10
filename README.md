@@ -1,13 +1,35 @@
-# personal-hub/sdk
+# tkotosz/personal-hub-sdk
 
-What every PHP service of the platform shares and no maintained library provides:
+What [personal-hub](https://github.com/tkotosz/personal-hub) services share by convention.
+The general pieces live in their own packages:
+[tkotosz/graphql-federation](https://github.com/tkotosz/graphql-federation) (the subgraph)
+and [tkotosz/cloudevents-outbox](https://github.com/tkotosz/cloudevents-outbox) (events).
 
-- `GraphQL\Federation`, `GraphQL\Endpoint`, `GraphQL\Connection`: schema-first Federation v2
-  subgraphs on webonyx/graphql-php with an explicit `Type.field` resolver map.
-- `Events\*`: CloudEvents (cloudevents/sdk-php) on Symfony Messenger: `EventRecorder` puts
-  events in the outbox inside the change's transaction, `ForwardToBroker` (in the worker)
-  sends them to the `events` exchange, `CloudEventSerializer` keeps them plain CloudEvents JSON.
-- `Purge\*`: soft-deleted data is purged after 30 days; a service implements `Purger` for its tables.
-- `Http\CorrelationId`, `Logging\LogContext`: correlation ids and log fields.
+Every class works without Symfony; the `Symfony\` namespace holds the thin wiring for
+Symfony services, and the console command is a Symfony Console command (as Turnout's are).
 
-Services require it as a Composer path package at `/sdk` (Compose mounts or copies it there).
+| Class | What |
+|---|---|
+| `GraphQL\Connection` | The platform's list shape: `{ nodes, pageInfo { hasNextPage, endCursor }, totalCount }`, cursors over UUIDv7 ids, `first` between 1 and 100. |
+| `Correlation\CorrelationId` | The request's correlation id: from `x-correlation-id` when usable, otherwise new. |
+| `Correlation\CorrelationIdMiddleware` | PSR-15: starts it, puts it into the response, ends it. |
+| `Correlation\CorrelationIdExtension` | The id as every recorded event's `correlationid` (a cloudevents-outbox extension provider). |
+| `Logging\LogContext` | Monolog processor: `service`, `correlationId` and the trace id on every log record. |
+| `Purge\Purger`, `Purge\PurgeRunner`, `Purge\Retention` | Soft-deleted data is purged after 30 days; a service writes one `Purger` per kind of data. |
+| `Purge\PurgeCommand` | `purge:deleted`, purging by hand. |
+| `Symfony\CorrelationIdListener` | HttpKernel listener doing what the middleware does. |
+| `Symfony\PurgeSchedule`, `Symfony\PurgeDeleted`, `Symfony\PurgeDeletedHandler` | Symfony Scheduler: purge daily at 03:00 UTC. |
+
+Nothing registers itself: a service wires these in its own configuration (hello's
+`config/services.yaml` is the example), so what runs is visible there.
+
+## Checks
+
+```sh
+composer install
+vendor/bin/phpunit
+vendor/bin/phpstan analyse
+```
+
+PHP 8.4 or later. Until tkotosz/cloudevents-outbox is on Packagist, Composer takes it from
+`../../php-packages-project/cloudevents-outbox`.

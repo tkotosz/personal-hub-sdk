@@ -19,13 +19,13 @@ final class Connection
     public static function build(array $rowsPlusOne, int $first, int $totalCount): array
     {
         $nodes = array_slice($rowsPlusOne, 0, $first);
-        $last = $nodes === [] ? null : $nodes[array_key_last($nodes)];
+        $lastId = $nodes === [] ? null : ($nodes[array_key_last($nodes)]['id'] ?? null);
 
         return [
             'nodes' => $nodes,
             'pageInfo' => [
                 'hasNextPage' => count($rowsPlusOne) > $first,
-                'endCursor' => $last === null ? null : self::encodeCursor((string) $last['id']),
+                'endCursor' => is_string($lastId) || is_int($lastId) ? self::encodeCursor((string) $lastId) : null,
             ],
             'totalCount' => $totalCount,
         ];

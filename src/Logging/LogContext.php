@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace PersonalHub\Sdk\Logging;
 
-use Monolog\Attribute\AsMonologProcessor;
 use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 use OpenTelemetry\API\Trace\Span;
-use PersonalHub\Sdk\Http\CorrelationId;
+use PersonalHub\Sdk\Correlation\CorrelationId;
 
-/** Adds service, correlationId and traceId to every log record (Monolog's JSON formatter writes them under "extra"). */
-#[AsMonologProcessor]
+/**
+ * Monolog processor: adds the service name, the correlation id and the current trace id to
+ * every log record (Monolog's JSON formatter writes them under "extra").
+ */
 final class LogContext implements ProcessorInterface
 {
     public function __construct(
@@ -29,6 +30,6 @@ final class LogContext implements ProcessorInterface
             'service' => $this->serviceName,
             'correlationId' => $this->correlationId->current(),
             'traceId' => $spanContext->isValid() ? $spanContext->getTraceId() : null,
-        ], static fn (mixed $value) => $value !== null));
+        ], static fn (mixed $value): bool => $value !== null));
     }
 }

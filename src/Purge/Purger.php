@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace PersonalHub\Sdk\Purge;
 
-use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
-
 /**
  * Removes for good what was soft-deleted before the cutoff, recording a `*.purged` event per
- * item. Every implementation in a service runs daily (PurgeSchedule) and with `purge:deleted`.
+ * item. A service has one per kind of soft-deletable data; PurgeRunner runs them all.
  */
-#[AutoconfigureTag('platform.purger')]
 interface Purger
 {
     /** @return int how many items were purged */
