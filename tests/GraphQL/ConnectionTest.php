@@ -40,4 +40,16 @@ final class ConnectionTest extends TestCase
         self::assertNull(Connection::decodeCursor('%%%'));
         self::assertNull(Connection::decodeCursor(null));
     }
+
+    public function testAPageWhoseLastRowHasNoUuidIdFailsInsteadOfGivingACursorThatNeverDecodes(): void
+    {
+        foreach ([[['id' => 7]], [['id' => 'seven']], [['name' => 'no id']]] as $rows) {
+            try {
+                Connection::build($rows, 20, 1);
+                self::fail('no exception for ' . json_encode($rows));
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('UUID "id"', $e->getMessage());
+            }
+        }
+    }
 }

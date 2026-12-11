@@ -73,6 +73,22 @@ final class PurgeTest extends TestCase
         (new PurgeDeletedHandler($this->runner()))(new PurgeDeleted());
 
         self::assertCount(2, $this->cutoffs);
-        self::assertCount(1, (new PurgeSchedule())->getSchedule()->getRecurringMessages());
+    }
+
+    public function testTheMessageIsScheduledDailyAt3Utc(): void
+    {
+        $messages = (new PurgeSchedule())->getSchedule()->getRecurringMessages();
+        self::assertCount(1, $messages);
+        $trigger = $messages[array_key_first($messages)]->getTrigger();
+
+        $next = $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-31T12:00:00+01:00'));
+        self::assertNotNull($next);
+        self::assertSame('2027-01-01T03:00:00+00:00', $next->setTimezone(new \DateTimeZone('UTC'))->format(\DateTimeInterface::ATOM));
+        self::assertSame('2027-01-02T03:00:00+00:00', $trigger->getNextRunDate($next)?->setTimezone(new \DateTimeZone('UTC'))->format(\DateTimeInterface::ATOM));
+    }
+
+    public function testTheCommandDescriptionNamesTheRetention(): void
+    {
+        self::assertStringContainsString(Retention::DAYS . ' days', (string) (new PurgeCommand($this->runner()))->getDescription());
     }
 }

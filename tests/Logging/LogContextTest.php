@@ -40,4 +40,11 @@ final class LogContextTest extends TestCase
 
         self::assertSame(['kept' => true, 'service' => 'hello', 'correlationId' => 'abc', 'traceId' => '0af7651916cd43dd8448eb211c80319c'], $extra);
     }
+
+    public function testWhatTheRecordAlreadyCarriesIsLeftAsItIs(): void
+    {
+        $record = new LogRecord(new \DateTimeImmutable(), 'app', Level::Info, 'hello', extra: ['empty' => null]);
+
+        self::assertSame(['empty' => null, 'service' => 'hello'], (new LogContext(new CorrelationId(), 'hello'))($record)->extra);
+    }
 }

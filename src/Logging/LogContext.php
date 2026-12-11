@@ -25,11 +25,15 @@ final class LogContext implements ProcessorInterface
     {
         $spanContext = Span::getCurrent()->getContext();
 
-        return $record->with(extra: array_filter([
-            ...$record->extra,
-            'service' => $this->serviceName,
-            'correlationId' => $this->correlationId->current(),
-            'traceId' => $spanContext->isValid() ? $spanContext->getTraceId() : null,
-        ], static fn (mixed $value): bool => $value !== null));
+        $extra = [...$record->extra, 'service' => $this->serviceName];
+        $correlationId = $this->correlationId->current();
+        if ($correlationId !== null) {
+            $extra['correlationId'] = $correlationId;
+        }
+        if ($spanContext->isValid()) {
+            $extra['traceId'] = $spanContext->getTraceId();
+        }
+
+        return $record->with(extra: $extra);
     }
 }

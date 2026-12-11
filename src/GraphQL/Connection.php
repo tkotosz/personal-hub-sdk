@@ -10,22 +10,30 @@ namespace PersonalHub\Sdk\GraphQL;
  */
 final class Connection
 {
-    public const MAX_FIRST = 100;
+    public const int MAX_FIRST = 100;
 
     /**
-     * @param list<array<string, mixed>> $rowsPlusOne up to $first + 1 rows; the extra one only signals a next page
+     * @param list<array<string, mixed>> $rowsPlusOne up to $first + 1 rows, each with a UUID `id`; the extra one only signals a next page
      * @return array{nodes: list<array<string, mixed>>, pageInfo: array{hasNextPage: bool, endCursor: ?string}, totalCount: int}
+     * @throws \InvalidArgumentException when the page's last row has no UUID `id`, as its cursor would never decode
      */
     public static function build(array $rowsPlusOne, int $first, int $totalCount): array
     {
         $nodes = array_slice($rowsPlusOne, 0, $first);
-        $lastId = $nodes === [] ? null : ($nodes[array_key_last($nodes)]['id'] ?? null);
+        $endCursor = null;
+        if ($nodes !== []) {
+            $lastId = $nodes[array_key_last($nodes)]['id'] ?? null;
+            if (!is_string($lastId) || !self::isId($lastId)) {
+                throw new \InvalidArgumentException('Cursor pagination needs a UUID "id" in every row, got ' . get_debug_type($lastId));
+            }
+            $endCursor = self::encodeCursor($lastId);
+        }
 
         return [
             'nodes' => $nodes,
             'pageInfo' => [
                 'hasNextPage' => count($rowsPlusOne) > $first,
-                'endCursor' => is_string($lastId) || is_int($lastId) ? self::encodeCursor((string) $lastId) : null,
+                'endCursor' => $endCursor,
             ],
             'totalCount' => $totalCount,
         ];
@@ -41,6 +49,7 @@ final class Connection
         return base64_encode($id);
     }
 
+    /** The id in a cursor, or null when it is missing or not one of ours. */
     public static function decodeCursor(?string $cursor): ?string
     {
         if ($cursor === null) {
@@ -48,6 +57,11 @@ final class Connection
         }
         $id = base64_decode($cursor, true);
 
-        return is_string($id) && preg_match('/^[0-9a-f-]{36}$/', $id) === 1 ? $id : null;
+        return is_string($id) && self::isId($id) ? $id : null;
+    }
+
+    private static function isId(string $id): bool
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $id) === 1;
     }
 }

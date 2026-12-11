@@ -7,7 +7,6 @@ namespace PersonalHub\Sdk\Tests\Correlation;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use PersonalHub\Sdk\Correlation\CorrelationId;
-use PersonalHub\Sdk\Correlation\CorrelationIdExtension;
 use PersonalHub\Sdk\Correlation\CorrelationIdMiddleware;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -56,16 +55,5 @@ final class CorrelationIdTest extends TestCase
         self::assertSame('from-the-gateway', $seen);
         self::assertSame('from-the-gateway', $response->getHeaderLine(CorrelationId::HEADER));
         self::assertNull($correlationId->current());
-    }
-
-    public function testRecordedEventsCarryIt(): void
-    {
-        $correlationId = new CorrelationId();
-        $extension = new CorrelationIdExtension($correlationId);
-        self::assertSame(['correlationid' => null], $extension->extensions());
-
-        $correlationId->start('abc');
-
-        self::assertSame(['correlationid' => 'abc'], $extension->extensions());
     }
 }

@@ -6,8 +6,9 @@ namespace PersonalHub\Sdk\Correlation;
 
 /**
  * The correlation id of the request being handled: taken from its `x-correlation-id` header
- * when that holds a usable id, otherwise new. It goes into the response's header, every log
- * line and every event the request records, so they can be found together.
+ * when that holds a usable id, otherwise new. It goes into the response's header and every log
+ * line (LogContext), and a service puts it on the events the request records, so they can be
+ * found together.
  *
  * One object per process, filled at the start of each request (CorrelationIdMiddleware, or
  * Symfony\CorrelationIdListener).
