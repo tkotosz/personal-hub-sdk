@@ -77,6 +77,25 @@ print_r((new PurgeRunner([new GreetingPurger()], $clock, new NullLogger()))->run
 // )
 ```
 
+## Outside credentials
+
+A service that calls an outside service (Strava, an API with a key) gets its credential from
+personal-hub's connections service (its `contract/connections.md`), never from its own database
+or env file. `Connections` asks for it with the service's `SERVICE_TOKEN` and keeps it in memory
+for at most 5 minutes (never past its expiry); give it an HTTP client without a logger.
+
+```php
+$connections = new Connections(HttpClient::create(), getenv('SERVICE_TOKEN'), $clock);
+try {
+    $strava = $connections->credential('strava');
+    $http->request('PUT', $url, ['headers' => $strava->authorization(), 'json' => $changes]);
+} catch (NoCredential $missing) {
+    // the owner must act on the Connections screen: $missing->reason (not_granted, failing, …)
+} catch (ConnectionsUnavailable) {
+    // connections or the provider did not answer: try again in the next round
+}
+```
+
 ## What is in it
 
 | Class | What |
