@@ -1,6 +1,6 @@
 {
     "name": "tkotosz/personal-hub-sdk",
-    "description": "What personal-hub services share by convention: list paging, purging soft-deleted data, the correlation id, log fields; framework-free, with Symfony wiring",
+    "description": "What personal-hub services share by convention: list paging, purging soft-deleted data, the correlation id, who did it, log fields; framework-free, with Symfony wiring",
     "type": "library",
     "keywords": [
         "personal-hub",
@@ -30,11 +30,13 @@
         "symfony/http-client": "^7.4 || ^8.0",
         "symfony/http-kernel": "^7.4 || ^8.0",
         "symfony/polyfill-php83": "^1.30",
-        "symfony/scheduler": "^7.4 || ^8.0"
+        "symfony/scheduler": "^7.4 || ^8.0",
+        "tkotosz/cloudevents-outbox": "^0.2"
     },
     "suggest": {
-        "symfony/http-kernel": "For Symfony\\CorrelationIdListener",
-        "symfony/scheduler": "For Symfony\\PurgeSchedule (and symfony/messenger for its handler)"
+        "symfony/http-kernel": "For Symfony\\CorrelationIdListener and Symfony\\ActorListener",
+        "symfony/scheduler": "For Symfony\\PurgeSchedule (and symfony/messenger for its handler)",
+        "tkotosz/cloudevents-outbox": "For Actor\\ActorExtension"
     },
     "autoload": {
         "psr-4": {
