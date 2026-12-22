@@ -5,8 +5,8 @@
 [![CI](https://github.com/tkotosz/personal-hub-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/tkotosz/personal-hub-sdk/actions/workflows/ci.yml)
 
 What [personal-hub](https://github.com/tkotosz/personal-hub) services share by convention: the
-list shape, purging soft-deleted data, the correlation id and the fields on every log line. The
-general pieces live in their own packages:
+list shape, purging soft-deleted data, the correlation id, who did it and the fields on every log
+line. The general pieces live in their own packages:
 [tkotosz/graphql-federation](https://github.com/tkotosz/graphql-federation) (the subgraph) and
 [tkotosz/cloudevents-outbox](https://github.com/tkotosz/cloudevents-outbox) (events).
 
@@ -103,18 +103,24 @@ try {
 | `GraphQL\Connection` | The platform's list shape: `{ nodes, pageInfo { hasNextPage, endCursor }, totalCount }`, cursors over UUIDv7 ids, `first` between 1 and 100. |
 | `Correlation\CorrelationId` | The request's correlation id: from `x-correlation-id` when usable, otherwise new. |
 | `Correlation\CorrelationIdMiddleware` | PSR-15: starts it, puts it into the response, ends it. |
+| `Actor\Actor` | Who does what is being done now: the client named in `x-hub-client` (the admin app is `owner`), nobody when a request names none, `system` outside a request. |
+| `Actor\ActorMiddleware` | PSR-15: whoever sends the request acts while it is handled. |
+| `Actor\ActorExtension` | tkotosz/cloudevents-outbox: puts it on every recorded event as `actor`. |
 | `Logging\LogContext` | Monolog processor: `service`, `correlationId` and the trace id on every log record. |
 | `Purge\Purger`, `Purge\PurgeRunner`, `Purge\Retention` | Soft-deleted data is purged after 30 days; a service writes one `Purger` per kind of data. |
 | `Purge\PurgeCommand` | `purge:deleted`, purging by hand. |
 | `Symfony\CorrelationIdListener` | HttpKernel listener doing what the middleware does. |
+| `Symfony\ActorListener` | HttpKernel listener doing what `ActorMiddleware` does. |
 | `Symfony\PurgeSchedule`, `Symfony\PurgeDeleted`, `Symfony\PurgeDeletedHandler` | Symfony Scheduler: purge daily at 03:00 UTC. |
 
-The platform's events carry the correlation id as their `correlationid` extension; how a
-service records events is its own choice, so it adds that itself (with
-tkotosz/cloudevents-outbox: an `ExtensionProvider` returning `CorrelationId::current()`).
+The platform's events carry the correlation id as their `correlationid` extension and who did it
+as `actor`; how a service records events is its own choice. With tkotosz/cloudevents-outbox,
+`ActorExtension` adds the actor, and an `ExtensionProvider` of the service returning
+`CorrelationId::current()` the correlation id.
 
-`symfony/http-kernel` (for the listener) and `symfony/scheduler` with `symfony/messenger` (for
-the schedule) are only suggested, so a service that doesn't use them doesn't install them.
+`symfony/http-kernel` (for the listeners), `tkotosz/cloudevents-outbox` (for `ActorExtension`) and
+`symfony/scheduler` with `symfony/messenger` (for the schedule) are only suggested, so a service
+that doesn't use them doesn't install them.
 
 ## In a Symfony service
 
@@ -142,6 +148,12 @@ services:
         tags:
             - { name: kernel.event_listener, event: kernel.request, method: onRequest, priority: 1000 }
             - { name: kernel.event_listener, event: kernel.response, method: onResponse }
+            - { name: kernel.event_listener, event: kernel.terminate, method: onTerminate }
+    PersonalHub\Sdk\Actor\Actor: ~
+    PersonalHub\Sdk\Actor\ActorExtension: ~
+    PersonalHub\Sdk\Symfony\ActorListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.request, method: onRequest, priority: 1000 }
             - { name: kernel.event_listener, event: kernel.terminate, method: onTerminate }
     PersonalHub\Sdk\Logging\LogContext:
         tags: [monolog.processor]
